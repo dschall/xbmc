@@ -33,7 +33,7 @@
 #include "network/Zeroconf.h"
 #include "network/ZeroconfBrowser.h"
 #include "peripherals/Peripherals.h"
-#include "powermanagement/WinIdleTimer.h"
+#include "powermanagement/PowerManager.h"
 #include "rendering/dx/RenderContext.h"
 #include "settings/DisplaySettings.h"
 #include "storage/MediaManager.h"
@@ -825,7 +825,7 @@ LRESULT CALLBACK CWinEventsWin32::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, L
       else if(wParam==PBT_APMRESUMEAUTOMATIC)
       {
         CLog::Log(LOGDEBUG,"WM_POWERBROADCAST: PBT_APMRESUMEAUTOMATIC event was sent");
-        CWinIdleTimer::ResetKeepAwake();
+        CServiceBroker::GetPowerManager().ResetKeepAwake();
         if (!CWin32PowerSyscall::IsSuspendReported())
           CWin32PowerSyscall::HandleModernStandbyDisplayState(true);
         CWin32PowerSyscall::SetOnResume();

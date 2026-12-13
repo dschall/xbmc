@@ -45,6 +45,9 @@ public:
   int  BatteryLevel();
 
   void ProcessEvents();
+  void SetKeepAwake(bool active);
+  void ResetKeepAwake();
+  void ResetSystemIdleTimer();
 
   // Playback state used by the sleep/wake paths and by Modern Standby on
   // Windows, where the OS may not send PBT_APMSUSPEND/PBT_APMRESUMEAUTOMATIC.

@@ -8,9 +8,15 @@
 
 #include "Win10PowerSyscall.h"
 
+#include <winrt/Windows.ApplicationModel.Core.h>
 #include <winrt/Windows.Devices.Power.h>
+#include <winrt/Windows.System.Display.h>
+#include <winrt/Windows.UI.Core.h>
 
+using namespace winrt::Windows::ApplicationModel::Core;
 using namespace winrt::Windows::Devices::Power;
+using namespace winrt::Windows::System::Display;
+using namespace winrt::Windows::UI::Core;
 
 IPowerSyscall* CPowerSyscall::CreateInstance()
 {
@@ -84,4 +90,36 @@ int CPowerSyscall::BatteryLevel()
 bool CPowerSyscall::PumpPowerEvents(IPowerEventsCallback *callback)
 {
   return true;
+}
+
+void CPowerSyscall::SetKeepAwake(bool active)
+{
+  if (active == m_keepAwake)
+    return;
+  m_keepAwake = active;
+
+  auto workItem = DispatchedHandler(
+      [active]()
+      {
+        static DisplayRequest displayRequest{nullptr};
+        try
+        {
+          if (!displayRequest)
+            displayRequest = DisplayRequest();
+          if (active)
+            displayRequest.RequestActive();
+          else
+            displayRequest.RequestRelease();
+        }
+        catch (const winrt::hresult_error&)
+        {
+        }
+      });
+  CoreApplication::MainView().CoreWindow().Dispatcher().RunAsync(CoreDispatcherPriority::High,
+                                                                 workItem);
+}
+
+void CPowerSyscall::ResetKeepAwake()
+{
+  SetKeepAwake(false);
 }

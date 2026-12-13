@@ -1,5 +1,4 @@
-set(SOURCES Win32PowerSyscall.cpp
-            WinIdleTimer.cpp)
+set(SOURCES Win32PowerSyscall.cpp)
 
 set(HEADERS Win32PowerSyscall.h)
 

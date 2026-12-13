@@ -61,6 +61,10 @@ public:
    */
   virtual bool PumpPowerEvents(IPowerEventsCallback *callback) = 0;
 
+  virtual void SetKeepAwake(bool /*active*/) {}
+  virtual void ResetKeepAwake() {}
+  virtual void ResetSystemIdleTimer() {}
+
   static const int MAX_COUNT_POWER_FEATURES = 4;
 
 private:

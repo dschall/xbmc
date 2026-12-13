@@ -190,6 +190,24 @@ void CPowerManager::ProcessEvents()
   nesting--;
 }
 
+void CPowerManager::SetKeepAwake(bool active)
+{
+  if (m_instance)
+    m_instance->SetKeepAwake(active);
+}
+
+void CPowerManager::ResetKeepAwake()
+{
+  if (m_instance)
+    m_instance->ResetKeepAwake();
+}
+
+void CPowerManager::ResetSystemIdleTimer()
+{
+  if (m_instance)
+    m_instance->ResetSystemIdleTimer();
+}
+
 void CPowerManager::OnSleep()
 {
   CServiceBroker::GetAnnouncementManager()->Announce(
