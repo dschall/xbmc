@@ -25,7 +25,9 @@
 #include "interfaces/generic/ScriptInvocationManager.h"
 #include "messaging/ApplicationMessenger.h"
 #include "music/MusicLibraryQueue.h"
+#include "pictures/GUIWindowSlideShow.h"
 #include "powermanagement/DPMSSupport.h"
+#include "powermanagement/PowerManager.h"
 #include "powermanagement/PowerTypes.h"
 #include "profiles/ProfileManager.h"
 #include "pvr/PVRManager.h"
@@ -56,8 +58,8 @@ void CApplicationPowerHandling::ResetScreenSaverTimer()
 
 void CApplicationPowerHandling::ResetSystemIdleTimer()
 {
-  // reset system idle timer
   m_idleTimer.StartZero();
+  CServiceBroker::GetPowerManager().ResetSystemIdleTimer();
 }
 
 void CApplicationPowerHandling::ResetNavigationTimer()
@@ -302,10 +304,12 @@ void CApplicationPowerHandling::CheckScreenSaverAndDPMS()
     haveIdleActivity = true;
   }
 
-#ifdef TARGET_WINDOWS
-  CWinIdleTimer::SetKeepAwake(appPlayer && appPlayer->IsPlayingVideo() && !appPlayer->IsPaused() &&
-                              !m_dpmsIsActive);
-#endif
+  const auto slideshow =
+      CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIWindowSlideShow>(WINDOW_SLIDESHOW);
+  if (slideshow && slideshow->InSlideShow() && !slideshow->IsPaused() && !m_screensaverActive)
+    haveIdleActivity = true;
+
+  CServiceBroker::GetPowerManager().SetKeepAwake(haveIdleActivity && !m_dpmsIsActive);
 
   // Handle OS screen saver state
   if (haveIdleActivity && CServiceBroker::GetWinSystem()->GetOSScreenSaver())

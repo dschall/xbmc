@@ -32,4 +32,9 @@ public:
   int  BatteryLevel() override;
 
   bool PumpPowerEvents(IPowerEventsCallback *callback) override;
+  void SetKeepAwake(bool active) override;
+  void ResetKeepAwake() override;
+
+private:
+  bool m_keepAwake{false};
 };

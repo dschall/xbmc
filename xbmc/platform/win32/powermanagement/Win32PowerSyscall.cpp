@@ -11,13 +11,75 @@
 #include "ServiceBroker.h"
 #include "application/Application.h"
 #include "powermanagement/PowerManager.h"
-#include "powermanagement/WinIdleTimer.h"
 #include "utils/SystemInfo.h"
 #include "utils/log.h"
 
 #include "platform/win32/WIN32Util.h"
 
+#include <atomic>
+
 #include <PowrProf.h>
+#include <windows.h>
+
+namespace
+{
+class CKeepAwakeRequest
+{
+public:
+  CKeepAwakeRequest()
+  {
+    wchar_t reason[] = L"Kodi active media or screensaver inhibit";
+    POWER_REQUEST_CONTEXT context = {};
+    context.Version = POWER_REQUEST_CONTEXT_VERSION;
+    context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;
+    context.Reason.SimpleReasonString = reason;
+    m_request = PowerCreateRequest(&context);
+  }
+
+  ~CKeepAwakeRequest()
+  {
+    Reset();
+    if (m_request != INVALID_HANDLE_VALUE)
+      CloseHandle(m_request);
+  }
+
+  bool IsActive() const { return m_active; }
+
+  void Reset()
+  {
+    if (m_active)
+      Set(false);
+  }
+
+  void Set(bool active)
+  {
+    if (m_request == INVALID_HANDLE_VALUE || m_active == active)
+      return;
+
+    if (active)
+    {
+      PowerSetRequest(m_request, PowerRequestSystemRequired);
+      PowerSetRequest(m_request, PowerRequestDisplayRequired);
+    }
+    else
+    {
+      PowerClearRequest(m_request, PowerRequestDisplayRequired);
+      PowerClearRequest(m_request, PowerRequestSystemRequired);
+    }
+    m_active = active;
+  }
+
+private:
+  HANDLE m_request{INVALID_HANDLE_VALUE};
+  std::atomic_bool m_active{false};
+};
+
+CKeepAwakeRequest& GetKeepAwakeRequest()
+{
+  static CKeepAwakeRequest request;
+  return request;
+}
+} // namespace
 
 extern HWND g_hWnd;
 
@@ -171,7 +233,7 @@ void CWin32PowerSyscall::HandleModernStandbyDisplayState(bool displayOn)
     m_modernStandbyDisplayOff = true;
     CServiceBroker::GetPowerManager().StorePlayerState();
     g_application.StopPlaying();
-    CWinIdleTimer::ResetKeepAwake();
+    GetKeepAwakeRequest().Reset();
   }
 }
 bool CWin32PowerSyscall::Hibernate()
@@ -211,6 +273,26 @@ int CWin32PowerSyscall::BatteryLevel()
   if (GetSystemPowerStatus(&SystemPowerStatus) && SystemPowerStatus.BatteryLifePercent != 255)
       return SystemPowerStatus.BatteryLifePercent;
   return 0;
+}
+
+void CWin32PowerSyscall::SetKeepAwake(bool active)
+{
+  auto& request = GetKeepAwakeRequest();
+  const bool wasActive = request.IsActive();
+  const bool shouldBeActive = active && !m_modernStandbyDisplayOff;
+  request.Set(shouldBeActive);
+  if (wasActive && !shouldBeActive && !m_modernStandbyDisplayOff)
+    ResetSystemIdleTimer();
+}
+
+void CWin32PowerSyscall::ResetKeepAwake()
+{
+  GetKeepAwakeRequest().Reset();
+}
+
+void CWin32PowerSyscall::ResetSystemIdleTimer()
+{
+  SetThreadExecutionState(ES_SYSTEM_REQUIRED);
 }
 
 bool CWin32PowerSyscall::PumpPowerEvents(IPowerEventsCallback *callback)

@@ -53,6 +53,9 @@ public:
   virtual int  BatteryLevel();
 
   virtual bool PumpPowerEvents(IPowerEventsCallback *callback);
+  void SetKeepAwake(bool active) override;
+  void ResetKeepAwake() override;
+  void ResetSystemIdleTimer() override;
 
   static void SetOnResume() { m_OnResume = true; }
   static void SetOnSuspend()
@@ -64,8 +67,6 @@ public:
   // A suspend was reported and OnWake has not finished. While set, playback
   // restore is deferred to OnWake instead of running in the window procedure.
   static bool IsSuspendReported() { return m_suspendReported; }
-  // Modern Standby has turned the display off; idle-timer resets must not wake it.
-  static bool IsModernStandbyDisplayOff() { return m_modernStandbyDisplayOff; }
 
   // Modern Standby (S0 low power idle): reuse the regular sleep/wake player
   // state handling - store and stop playback when the display goes off, and
